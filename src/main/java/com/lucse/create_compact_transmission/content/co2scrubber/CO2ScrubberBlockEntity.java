@@ -45,7 +45,7 @@ public class CO2ScrubberBlockEntity extends SmartBlockEntity {
             Class<?> fluidsClass = Class.forName(TFMG_CO2_FLUID_CLASS);
             Field carbonDioxideField = fluidsClass.getField("CARBON_DIOXIDE");
             Object carbonDioxideEntry = carbonDioxideField.get(null);
-            carbonDioxideFluid = carbonDioxideEntry.getClass().getMethod("get").invoke(carbonDioxideEntry);
+            carbonDioxideFluid = carbonDioxideEntry.getClass().getMethod("getSource").invoke(carbonDioxideEntry);
             exhaustTankField = engineClass.getField("exhaustTank");
         } catch (Exception e) {
             engineClass = null;

@@ -21,6 +21,7 @@ public class TFMGEngineProxy {
     private static Field rpmField;
     private static Method canWorkMethod;
     private static Field fuelTankField;
+    private static Method getControllerMethod;
     private static Object tfmgFluidsGasoline;
     private static Object tfmgFluidsDiesel;
     private static Object tfmgFluidsCreosote;
@@ -74,6 +75,33 @@ public class TFMGEngineProxy {
             tfmgFluidsDiesel = null;
             tfmgFluidsCreosote = null;
         }
+
+        try {
+            getControllerMethod = Class.forName("com.drmangotea.tfmg.content.engines.types.AbstractSmallEngineBlockEntity")
+                    .getMethod("getControllerBE");
+        } catch (Throwable t) {
+            getControllerMethod = null;
+        }
+    }
+
+    /**
+     * Multiblock TFMG engines keep their fuel tank and running state in the controller;
+     * the other parts have their own (empty, unused) tanks. Resolve any part to its controller.
+     */
+    private static BlockEntity resolveController(BlockEntity engineBE) {
+        if (engineBE == null || getControllerMethod == null) {
+            return engineBE;
+        }
+        try {
+            if (getControllerMethod.getDeclaringClass().isInstance(engineBE)) {
+                Object controller = getControllerMethod.invoke(engineBE);
+                if (controller instanceof BlockEntity) {
+                    return (BlockEntity) controller;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return engineBE;
     }
 
     public static class EngineInfo {
@@ -135,6 +163,7 @@ public class TFMGEngineProxy {
         }
 
         try {
+            engineBE = resolveController(engineBE);
             boolean isRegularEngine = regularEngineBlockEntityClass != null
                     && regularEngineBlockEntityClass.isAssignableFrom(engineBE.getClass());
             float rpm = 0;
@@ -175,7 +204,7 @@ public class TFMGEngineProxy {
         }
 
         try {
-            return fuelTankField.get(engineBE);
+            return fuelTankField.get(resolveController(engineBE));
         } catch (Exception e) {
             return null;
         }
